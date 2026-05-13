@@ -1,0 +1,45 @@
+version: '3.8'
+services:
+#  docx-to-pdf:
+#    image: moalhaddar/docx-to-pdf:latest
+#    ports:
+#      - "8080:8080"
+#    environment:
+#      - pool.size=1
+#    volumes:
+#      - ./fonts:/usr/share/fonts/custom
+#    restart: unless-stopped
+  redis:
+    image: redis@sha256:f0957bcaa75fd58a9a1847c1f07caf370579196259d69ac07f2e27b5b389b021
+    container_name: redis_queue
+    entrypoint: [ "docker-entrypoint.sh" ]
+    command: [ "redis-server" ]
+    working_dir: /data
+    ports:
+      - "10600:6379"
+    restart: unless-stopped
+    networks:
+      - my-network
+  db:
+    image: postgres
+    container_name: makrel-pgdb
+    restart: always
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_HOST=${POSTGRES_HOST:-localhost}
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_DB=${POSTGRES_DB:-postgres}
+    volumes:
+      - makrel-pgdata:/var/lib/postgresql/data
+    networks:
+      - my-network
+volumes:
+  makrel-pgdata:
+networks:
+  my-network:
+    name: makrel-network
