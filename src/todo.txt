@@ -1,0 +1,41 @@
+Symulacja:
+
+1 spolka poki co. Potem 3.
+Company {
+typ: fg ,ta , slowgrower
+kurs
+risk-to-reward
+name
+ticker
+historia_kursu
+
+}
+
+Event {
+    msg, typ, global, ticker, zmiana kursu?, efekt: pozytywny/negatywny/neutralny
+}
+^ company konsumuja te eventy tj moze byc globalny lub na wlasny ticker
+
+Event powinien zalezec od kursu akcji, profilu tj jesli  wczesniej uroslo to teraz mega spadnie tj wieksza
+szansa i takie tam.
+Czyli produkcja kolejnych eventow ma dane rynkowe i dane o spolkach moze?
+Zadnego skomplikowania w rev/earnings i dane spolki. Po prostu reakacja na eventy i takie tam.
+Tylko jak ustalic cene spolki czy jest droga czy nie. Moze bez odniesienia do earningsow? Bo ciezko
+spolke ocenic czy jest droga czy nie. I nikt nie chce myslec co to jest p/e itd. Kurs wyznacza
+jednoznacznie co jest drogie, a co nie.
+
+Ctrl BE:
+/kursy, spolki, handel,user, ranking
+
+Eventow codziennie moze 1-2 miedzy 10-18 cest.
+ I w bazie trzymamy dane, nie na urzadzeniu.
+
+Do FE 10 spolek na poczatek.
+Jak za malo userow to generujemy fake wyniki na koncu. Tylko musi byc wiadomo ze licba pobran
+musi sie zgadzac. Ale to w/e.
+
+FE ekrany:
+1. lista spolek, tj kup sprzedaj ile mam
+2. ekran handlu po kliknieciu w spolke
+3. ekran newsow
+4. wykresy kursu
