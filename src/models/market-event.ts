@@ -1,20 +1,6 @@
-export enum MarketEventEffect {
-    POSITIVE = 'POSITIVE',
-    NEGATIVE = 'NEGATIVE',
-    NEUTRAL = 'NEUTRAL',
-}
+import {MarketEventEffect} from "./market-event-code";
 
 // Company sobie konsumuje taki event i samo reaguje jak ma zachowac sie jej kurs.
-
-export enum CompanyEventCode { // to powinno byc per company
-    ZWIEKSZ_LICZBA_MIESZKAN = 'ZWIEKSZ_LICZBA_MIESZKAN',
-}
-
-export enum MarketEventCode { // to powinno byc per company
-    HOSSA = 'HOSSA',
-    CRASH = 'CRASH',
-    TAXOWKARZ_PRZEGLADA_PORTFOLIO = 'TAXOWKARZ_PRZEGLADA_PORTFOLIO',
-}
 
 export interface MarketEvent {
     message: string;
@@ -26,6 +12,7 @@ export interface CompanyEvent {
     ticker: string;
     effect: MarketEventEffect;
     dateIso: string;
+    code: string;
     //priceEffectFactor01: number;
 }
 // new MarketEvent('dom', 'zwiekszona liczba mieszkan', CompanyEventCode.ZWIEKSZ_LICZBA_MIESZKAN, positive)
