@@ -18,8 +18,14 @@ export enum MarketEventCode { // to powinno byc per company
 
 export interface MarketEvent {
     message: string;
-    ticker?: string; //  no ticker means its global
     effect: MarketEventEffect;
+    //priceEffectFactor01: number;
+}
+export interface CompanyEvent {
+    message: string;
+    ticker: string;
+    effect: MarketEventEffect;
+    dateIso: string;
     //priceEffectFactor01: number;
 }
 // new MarketEvent('dom', 'zwiekszona liczba mieszkan', CompanyEventCode.ZWIEKSZ_LICZBA_MIESZKAN, positive)

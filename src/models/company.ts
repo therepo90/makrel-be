@@ -1,10 +1,18 @@
 import {CompanyType} from "./companyType";
+import {CompanyEvent, MarketEvent} from "./market-event";
 
-export interface Company {
+export class Company {
     name: string;
-    ticker: string;
-    type: CompanyType,
     price: number;
+    priceHistory: { dateIso: string; price: number }[];
     riskToReward: number;
-    priceHistory: { dateIso: string, price: number }[];
+    ticker: string;
+    type: CompanyType;
+
+    consumeMarketEvent(event: MarketEvent) {
+
+    }
+    consumeCompanyEvent(event: CompanyEvent) {
+        console.log(`Company ${this.ticker} consuming event: ${event.message} with effect ${event.effect}`);
+    }
 }

@@ -7,7 +7,7 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start:runsim:dev": "rm -rf tmp/* && tsx src/runners/run-sim.ts",
+    "start:runsim:dev": "tsx src/runners/run-sim.ts",
     "deploy": "caprover deploy -p $CAPROVER_PW -a zzzz -c captain-definition -b main -n captain-01",
     "commit-and-deploy": "tsc && git add . && git commit -m \"rls\" --allow-empty && git push origin -u && npm run deploy"
   },
@@ -20,8 +20,10 @@
   },
   "dependencies": {
     "@google/genai": "^1.42.0",
+    "class-transformer": "^0.5.1",
     "dotenv": "^16.0.3",
-    "moment": "^2.30.1"
+    "moment": "^2.30.1",
+    "reflect-metadata": "^0.2.2"
   },
   "devDependencies": {
     "@types/node": "^25.7.0",
