@@ -39,5 +39,6 @@ export class Company {
             priceChange
         });
         this._price += priceChange;
+        this._priceHistory.push({dateIso: event.dateIso, price: this._price});
     }
 }

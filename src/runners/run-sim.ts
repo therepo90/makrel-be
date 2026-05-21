@@ -20,6 +20,9 @@ export async function run(): Promise<void>  {
         }
         company.consumeCompanyEvent(event);
     }
+    const algCompany = companies.find(c => c.ticker === 'ALG');
+    console.log('AlgCompany price history:');
+    console.log(algCompany.priceHistory);
 }
 if (require.main === module) {
     run().catch(e => {
