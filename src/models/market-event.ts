@@ -12,8 +12,7 @@ export interface CompanyEvent {
     ticker: string;
     effect: MarketEventEffect;
     dateIso: string;
-    code: string;
-    //priceEffectFactor01: number;
+    priceEffectFactor01: number;
 }
 // new MarketEvent('dom', 'zwiekszona liczba mieszkan', CompanyEventCode.ZWIEKSZ_LICZBA_MIESZKAN, positive)
 // new MarketEvent('TAXOWKARZ_PRZEGLADA_PORTFOLIO', MarketEventCode.TAXOWKARZ_PRZEGLADA_PORTFOLIO, negative)

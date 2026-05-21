@@ -5,12 +5,12 @@ import moment from "moment";
 
 export const companies: Company[] = [
     plainToInstance(Company, {
-        name: "AlgCompany",
-        price: 100,
-        riskToReward: 5,
-        ticker: "ALG",
-        type: CompanyType.FAST_GROWER,
-        priceHistory: [
+        _name: "AlgCompany",
+        _price: 100,
+        _riskToReward: 4,
+        _ticker: "ALG",
+        _type: CompanyType.FAST_GROWER,
+        _priceHistory: [
             {dateIso: moment.utc('2026-01-01T10:00:00Z').toISOString(), price: 90},
             {dateIso: moment.utc('2026-01-02T10:00:00Z').toISOString(), price: 100}
         ]

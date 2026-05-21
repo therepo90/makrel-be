@@ -4,7 +4,7 @@ export enum MarketEventEffect {
     NEUTRAL = 'NEUTRAL',
 }
 
-export enum CompanyEventCode { // to powinno byc per company
+export enum CompanyEventCode {
     ZWIEKSZ_LICZBA_MIESZKAN = 'ZWIEKSZ_LICZBA_MIESZKAN',
 }
 

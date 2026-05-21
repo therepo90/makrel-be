@@ -3,45 +3,41 @@ import {CompanyEvent, MarketEvent} from "./market-event";
 import {CompanyEventCode} from "./market-event-code";
 
 export class Company {
+    get name(): string {
+        return this._name;
+    }
+    get priceHistory(): { dateIso: string; price: number }[] {
+        return this._priceHistory;
+    }
+    get type(): CompanyType {
+        return this._type;
+    }
+    get riskToReward(): number {
+        return this._riskToReward;
+    }
     get price(): number {
         return this._price;
     }
     get ticker(): string {
         return this._ticker;
     }
-    private name: string;
+    private _name: string;
     private _price: number;
-    private priceHistory: { dateIso: string; price: number }[];
-    private riskToReward: number;
+    private _priceHistory: { dateIso: string; price: number }[];
+    private _riskToReward: number;
     private _ticker: string;
-    private type: CompanyType;
+    private _type: CompanyType;
 
     consumeMarketEvent(event: MarketEvent) {
 
     }
 
     consumeCompanyEvent(event: CompanyEvent) {
-        console.log(`Company ${this._ticker} consuming event: ${event.message} with effect ${event.effect}`);
-        switch (event.code) {
-            case CompanyEventCode.ZWIEKSZ_LICZBA_MIESZKAN:
-                switch (this.type) {
-                    case CompanyType.FAST_GROWER: {
-                        const priceFactor = 0.2;
-                        this._price += priceFactor * this._price;
-                        break;
-                    }
-                    case CompanyType.SLOW_GROWER: {
-                        const priceFactor = 0.05;
-                        this._price += priceFactor * this._price;
-                        break;
-                    }
-                    case CompanyType.TURNAROUND: {
-                        const priceFactor = 0.3;
-                        this._price += priceFactor * this._price;
-                        break;
-                    }
-                }
-
-        }
+        let priceChange = this._price * event.priceEffectFactor01 * this._riskToReward;
+        console.log({
+            ...event,
+            priceChange
+        });
+        this._price += priceChange;
     }
 }
