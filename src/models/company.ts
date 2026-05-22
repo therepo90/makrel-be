@@ -38,6 +38,25 @@ export class Company {
             ...event,
             priceChange
         });
+        const targetPrice = this._price + priceChange;
+        // Chcemy ta symulacje przeprowadzic plynnie tak naprawde, a nie skokowo.
+        // no ale czy ja chce to robic w pamieci?
+        // Nie, to na poziomie bazy. Czyli tak naprawde mam po prostu encje
+        // ktore beda updatowane z zewnatrz ceną, a nie beda same tu ustalaly
+        //lub ta klasa bedzie sobie zapisywac target i do niego dazyc
+        /*
+        czyli dep do repo company, zapisuje se log eventow i target price.
+         I sciezka do tej ceny predefiniowana rowniez.
+         Do nastepnego eventu. A inny event przerywa sciezke do ktorej szlismy, ew
+         jesli jest niedokonczone to bierze jakos pod uwage gdzie zmierzalismy
+
+         Czyli:
+         1. zapisz target price gdzies i predefiniuj sciezke krokow dzielac czas do nastepnego eventu,
+          bo wiem kiedy bedzie nastepny, bo to symulacja.
+         2. Jakis zewnetrzny price updater bedzie tu robil nextPriceTick() i przesuwał
+         aktualna cene do najblizszej(bo mam date przy kazdym ticku to wiem ktora jest latest)
+         I dopiero wtedy tutaj updatujemy cene i history
+         */
         this._price += priceChange;
         this._priceHistory.push({dateIso: event.dateIso, price: this._price});
     }
