@@ -5,6 +5,8 @@ import {companies} from "./companies";
 import {companyEvents} from "./market-events";
 import {getDataSource, initContainer} from "../container";
 import {CompanyService} from "../services/company-service";
+import {delay} from "../utils";
+import {CompanyEntity} from "../entities/company";
 
 dotenv.config();
 
@@ -48,7 +50,29 @@ export async function run(): Promise<void>  {
         }
         await companyService.consumeCompanyEvent(event);
     }
-    const algCompany = companies.find(c => c.ticker === 'ALG');
+
+    let currDate = moment('2026-01-03,00:00:00Z');
+    const targetDate = moment('2026-01-03,20:00:00Z');
+
+    while(currDate.isBefore(targetDate)) {
+        currDate = currDate.add(1, 'hour');
+        await delay(10);
+        await companyService.updateCompanyPrices(currDate.toISOString());
+    }
+
+    // Tutaj przeprowadzamy symulacje przesuwajac czas i biorac ostatnia cene ze stepu
+    // i ustawiamy aktualna cene firmy i dodajemy do historii
+
+
+    const ds = getDataSource();
+    const algCompany = await ds.manager.findOneOrFail(CompanyEntity, {
+        where: {
+            ticker: 'ALG',
+        },
+        relations: {
+            priceHistory: true,
+        },
+    });
     console.log('AlgCompany price history:');
     console.log(algCompany.priceHistory);
 }

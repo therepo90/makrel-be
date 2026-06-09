@@ -5,6 +5,7 @@ import {MarketEventEntity} from "../entities/market-event.entity";
 import {MarketEventStepEntity} from "../entities/market-event-step.entity";
 import moment from "moment";
 import {generateMarketPath} from "../market-path";
+import {LessThanOrEqual} from "typeorm";
 
 export class CompanyService {
     async consumeCompanyEvent(event: CompanyEvent) {
@@ -15,7 +16,7 @@ export class CompanyService {
             ...event,
             priceChange
         });
-        const targetPrice =company.price + priceChange;
+        const targetPrice = company.price + priceChange;
         const marketEvent = new MarketEventEntity();
         marketEvent.targetPrice = targetPrice;
         marketEvent.ticker = event.ticker;
@@ -50,5 +51,31 @@ export class CompanyService {
             marketEventPriceSteps.push(stepEntity);
         }
         await dbSource.manager.save(marketEventPriceSteps);
+    }
+
+    async updateCompanyPrices(dateIso: string) {
+        const dbSource = await getDataSource();
+        const companies = await dbSource.manager.find(CompanyEntity, {
+            relations: ['priceHistory']
+        });
+        for (const company of companies) {
+            const lastPriceStep = await dbSource.manager.findOne(MarketEventStepEntity, {
+                where: {
+                    ticker: company.ticker,
+                    dateIso: LessThanOrEqual(dateIso),
+                },
+                order: {dateIso: 'DESC'},
+            });
+            if (lastPriceStep) {
+                console.log(`Updating price for ${company.ticker} to ${lastPriceStep.price} at ${dateIso}`);
+                company.price = lastPriceStep.price;
+                company.priceHistory.push({
+                    dateIso,
+                    price: lastPriceStep.price,
+                    ticker: company.ticker,
+                } as any);
+                await dbSource.manager.save(company);
+            }
+        }
     }
 }
