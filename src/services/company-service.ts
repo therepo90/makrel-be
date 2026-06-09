@@ -24,11 +24,10 @@ export class CompanyService {
         marketEvent.dateIso = event.dateIso;
         marketEvent.startingPrice = company.price;
         marketEvent.message = event.message;
-        await dbSource.manager.save(marketEvent);
+        const marketEventDb = await dbSource.manager.save(marketEvent);
 
         // Wygeneruj stepsy prowadzace do tej ceny
         const marketEventPriceSteps: MarketEventStepEntity[] = [];
-        const stepsCount = 10;
         const nextDay = moment(event.dateIso).add(1, 'day');
         const targetDate = nextDay;//moment(event.dateIso);
 
@@ -42,7 +41,14 @@ export class CompanyService {
             seed: 42,
         });
 
-
-        const prices = data.map(d => d.price);
+        for (const step of data) {
+            const stepEntity = new MarketEventStepEntity();
+            stepEntity.dateIso = step.dateIso;
+            stepEntity.price = step.price;
+            stepEntity.ticker = step.ticker;
+            stepEntity.marketEventId = marketEventDb.id;
+            marketEventPriceSteps.push(stepEntity);
+        }
+        await dbSource.manager.save(marketEventPriceSteps);
     }
 }

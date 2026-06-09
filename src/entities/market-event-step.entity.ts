@@ -27,9 +27,14 @@ export class MarketEventStepEntity {
     @Column({type: 'text', nullable: true})
     dateIso: string;
 
+
+    @Column({type: 'text', nullable: true})
+    marketEventId: string;
+
     @CreateDateColumn({type: 'timestamp with time zone'})
     createdAt: Date;
 
     @UpdateDateColumn({type: 'timestamp with time zone'})
     updatedAt: Date;
+
 }
