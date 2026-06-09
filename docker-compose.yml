@@ -9,17 +9,17 @@ services:
 #    volumes:
 #      - ./fonts:/usr/share/fonts/custom
 #    restart: unless-stopped
-  redis:
-    image: redis@sha256:f0957bcaa75fd58a9a1847c1f07caf370579196259d69ac07f2e27b5b389b021
-    container_name: redis_queue
-    entrypoint: [ "docker-entrypoint.sh" ]
-    command: [ "redis-server" ]
-    working_dir: /data
-    ports:
-      - "10600:6379"
-    restart: unless-stopped
-    networks:
-      - my-network
+#  redis:
+#    image: redis@sha256:f0957bcaa75fd58a9a1847c1f07caf370579196259d69ac07f2e27b5b389b021
+#    container_name: redis_queue
+#    entrypoint: [ "docker-entrypoint.sh" ]
+#    command: [ "redis-server" ]
+#    working_dir: /data
+#    ports:
+#      - "10600:6379"
+#    restart: unless-stopped
+#    networks:
+#      - my-network
   db:
     image: postgres
     container_name: makrel-pgdb
