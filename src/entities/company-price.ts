@@ -20,7 +20,13 @@ export class CompanyPriceEntity {
     @Column({type: 'text', nullable: false})
     dateIso: string;
 
-    @Column({ type: 'numeric', precision: 10, scale: 2, nullable: false })
+    @Column({ type: 'numeric', precision: 10, scale: 2, nullable: false,
+        transformer: {
+            to: (value: number) => value,
+            from: (value: string) => Number(value),
+        },
+    })
+
     price: number;
 
 

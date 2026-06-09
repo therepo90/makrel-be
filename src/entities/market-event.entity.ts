@@ -17,17 +17,35 @@ export class MarketEventEntity {
 
     @Column({type: 'text', nullable: true})
     message: string;
-    @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true })
+    @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true,
+        transformer: {
+            to: (value: number) => value,
+            from: (value: string) => Number(value),
+        },
+    })
+
     priceEffectFactor01: number;
     @Column({type: 'text', nullable: true})
     dateIso: string;
     @Column({type: 'text', nullable: true})
     effect: string;
 
-    @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true })
+    @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true,
+        transformer: {
+            to: (value: number) => value,
+            from: (value: string) => Number(value),
+        },
+    })
+
     targetPrice: number;
 
-    @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true })
+    @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true,
+        transformer: {
+            to: (value: number) => value,
+            from: (value: string) => Number(value),
+        },
+    })
+
     startingPrice: number;
 
     @CreateDateColumn({type: 'timestamp with time zone'})

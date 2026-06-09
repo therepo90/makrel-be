@@ -4,6 +4,7 @@ import {CompanyEntity} from "../entities/company";
 import {MarketEventEntity} from "../entities/market-event.entity";
 import {MarketEventStepEntity} from "../entities/market-event-step.entity";
 import moment from "moment";
+import {generateMarketPath} from "../market-path";
 
 export class CompanyService {
     async consumeCompanyEvent(event: CompanyEvent) {
@@ -30,12 +31,18 @@ export class CompanyService {
         const stepsCount = 10;
         const nextDay = moment(event.dateIso).add(1, 'day');
         const targetDate = nextDay;//moment(event.dateIso);
-        for (let i = 1; i <= stepsCount; i++) {
-            const step = new MarketEventStepEntity();
-            step.price = company.price + (priceChange * i / stepsCount);
-            step.dateIso = moment(event.dateIso).add(i, 'hour').toISOString();
-            step.ticker = event.ticker;
-            marketEventPriceSteps.push(step);
-        }
+
+        const data = generateMarketPath({
+            startPrice: company.price,
+            targetPrice,
+            steps: 20,
+            startDate: event.dateIso,
+            endDate: targetDate.toISOString(),
+            ticker: event.ticker,
+            seed: 42,
+        });
+
+
+        const prices = data.map(d => d.price);
     }
 }

@@ -22,6 +22,7 @@ export function generateMarketPath(params: {
     targetPrice: number;
     steps: number;
     startDate: string;
+    endDate: string;
     ticker: string;
     seed?: number;
 }) {
@@ -30,23 +31,30 @@ export function generateMarketPath(params: {
         targetPrice,
         steps,
         startDate,
+        endDate,
         ticker,
         seed = 1,
     } = params;
 
     const random = mulberry32(seed);
 
+    const startTime = new Date(startDate).getTime();
+    const endTime = new Date(endDate).getTime();
+
+    const timeStep = (endTime - startTime) / (steps - 1);
+
     let price = startPrice;
 
     const result: PriceStep[] = [];
 
-    for (let i = 1; i <= steps; i++) {
-        const progress = i / steps;
+    for (let i = 0; i < steps; i++) {
+        const progress = i / (steps - 1);
 
-        // mean reversion do targetu
-        const pull = (targetPrice - price) * (0.1 + progress * 0.4);
+        // 🎯 mean reversion do target
+        const pullStrength = 0.1 + progress * 0.4;
+        const pull = (targetPrice - price) * pullStrength;
 
-        // volatility regime (market phases)
+        // 📊 volatility (market phases)
         const regime = random() < 0.2 ? 2.5 : 1;
 
         const volatility =
@@ -57,15 +65,13 @@ export function generateMarketPath(params: {
         price += pull + noise;
 
         const finalPrice =
-            i === steps
+            i === steps - 1
                 ? targetPrice
                 : Number(price.toFixed(2));
 
         result.push({
             price: clamp(finalPrice, 0, Infinity),
-            dateIso: new Date(
-                new Date(startDate).getTime() + i * 3600_000
-            ).toISOString(),
+            dateIso: new Date(startTime + i * timeStep).toISOString(),
             ticker,
         });
     }

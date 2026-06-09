@@ -15,7 +15,13 @@ export class MarketEventStepEntity {
     @Column({type: 'text', nullable: false})
     ticker: string;
 
-    @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true })
+    @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true,
+        transformer: {
+            to: (value: number) => value,
+            from: (value: string) => Number(value),
+        },
+    })
+
     price: number;
 
     @Column({type: 'text', nullable: true})
