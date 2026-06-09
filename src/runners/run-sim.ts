@@ -7,6 +7,7 @@ import {getDataSource, initContainer} from "../container";
 import {CompanyService} from "../services/company-service";
 import {delay} from "../utils";
 import {CompanyEntity} from "../entities/company";
+import {renderLabeledChart} from "../asciiChart";
 
 dotenv.config();
 
@@ -56,7 +57,7 @@ export async function run(): Promise<void>  {
 
     while(currDate.isBefore(targetDate)) {
         currDate = currDate.add(1, 'hour');
-        await delay(10);
+        //await delay(10);
         await companyService.updateCompanyPrices(currDate.toISOString());
     }
 
@@ -74,8 +75,10 @@ export async function run(): Promise<void>  {
         },
     });
     console.log('AlgCompany price history:');
-    console.log(algCompany.priceHistory);
+    const chart = renderLabeledChart(algCompany.priceHistory);
+    console.log(chart);
 }
+
 if (require.main === module) {
     run().catch(e => {
         console.error('Błąd:', e);
