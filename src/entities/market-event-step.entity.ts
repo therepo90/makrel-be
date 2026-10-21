@@ -2,12 +2,14 @@ import {
     Column,
     CreateDateColumn,
     Entity,
+    Index,
     PrimaryGeneratedColumn,
     Unique,
     UpdateDateColumn,
 } from 'typeorm';
 
 @Entity('market_event_step')
+@Index(['ticker', 'dateIso'])
 export class MarketEventStepEntity {
     @PrimaryGeneratedColumn('uuid')
     id: string;

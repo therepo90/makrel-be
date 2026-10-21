@@ -2,6 +2,7 @@ import {
     Column,
     CreateDateColumn,
     Entity,
+    Index,
     JoinColumn, ManyToOne,
     OneToMany,
     PrimaryGeneratedColumn,
@@ -10,6 +11,7 @@ import {
 import {CompanyEntity} from "./company";
 
 @Entity('company_price')
+@Index(['ticker', 'dateIso'])
 export class CompanyPriceEntity {
     @PrimaryGeneratedColumn('uuid')
     id: string;

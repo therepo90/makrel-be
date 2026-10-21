@@ -2,14 +2,15 @@
   "name": "makrel-be",
   "version": "1.0.0",
   "scripts": {
-    "build": "nest build",
-    "start": "nest start --watch --debug",
-    "start:debug": "nest start --debug --watch",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "tsx watch src/main.ts",
+    "start:debug": "tsx watch --inspect src/main.ts",
     "start:prod": "node dist/main.js",
     "test": "echo \"Error: no test specified\" && exit 1",
     "start:runsim:dev": "tsx src/runners/run-sim.ts",
     "deploy": "caprover deploy -p $CAPROVER_PW -a zzzz -c captain-definition -b main -n captain-01",
-    "commit-and-deploy": "tsc && git add . && git commit -m \"rls\" --allow-empty && git push origin -u && npm run deploy"
+    "commit-and-deploy": "tsc && git add . && git commit -m \"rls\" --allow-empty && git push origin -u && npm run deploy",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "keywords": [],
   "author": "",

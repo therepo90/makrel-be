@@ -7,59 +7,106 @@ import moment from "moment";
 import {generateMarketPath} from "../market-path";
 import {LessThanOrEqual} from "typeorm";
 
+export interface ConsumeEventOptions {
+    // Ile trwa dojście kursu do ceny docelowej. Domyślnie 1 dzień (stara symulacja offline).
+    durationMs?: number;
+    steps?: number;
+    seed?: number;
+}
+
+export interface CreatedPath {
+    marketEvent: MarketEventEntity;
+    steps: MarketEventStepEntity[];
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
 export class CompanyService {
-    async consumeCompanyEvent(event: CompanyEvent) {
-        const dbSource = await getDataSource();
-        const company = await dbSource.manager.findOneByOrFail(CompanyEntity, {ticker: event.ticker});
-        let priceChange = company.price * event.priceEffectFactor01 * company.riskToReward;
+
+    computeTargetPrice(company: CompanyEntity, priceEffectFactor01: number): number {
+        const rtr = Number(company.riskToReward) || 1;
+        const priceChange = company.price * priceEffectFactor01 * rtr;
+        return Math.max(1, round2(company.price + priceChange));
+    }
+
+    // Generuje i zapisuje kroki ceny prowadzące od obecnej ceny spółki do ceny docelowej.
+    async createPricePath(params: {
+        company: CompanyEntity;
+        marketEventId: string;
+        targetPrice: number;
+        startIso: string;
+        endIso: string;
+        steps: number;
+        seed: number;
+    }): Promise<MarketEventStepEntity[]> {
+        const ds = getDataSource();
+        const data = generateMarketPath({
+            startPrice: params.company.price,
+            targetPrice: params.targetPrice,
+            steps: params.steps,
+            startDate: params.startIso,
+            endDate: params.endIso,
+            ticker: params.company.ticker,
+            seed: params.seed,
+        });
+
+        const entities = data.map(step => {
+            const stepEntity = new MarketEventStepEntity();
+            stepEntity.dateIso = step.dateIso;
+            stepEntity.price = Math.max(0.5, round2(step.price));
+            stepEntity.ticker = step.ticker;
+            stepEntity.marketEventId = params.marketEventId;
+            return stepEntity;
+        });
+        return ds.manager.save(entities);
+    }
+
+    async consumeCompanyEvent(event: CompanyEvent, options: ConsumeEventOptions = {}): Promise<CreatedPath> {
+        const ds = getDataSource();
+        const company = await ds.manager.findOneByOrFail(CompanyEntity, {ticker: event.ticker});
+        const targetPrice = this.computeTargetPrice(company, event.priceEffectFactor01);
         console.log({
             ...event,
-            priceChange
+            priceChange: round2(targetPrice - company.price),
         });
-        const targetPrice = company.price + priceChange;
+
+        const startIso = moment(event.dateIso).toISOString();
+        const endIso = options.durationMs
+            ? moment(event.dateIso).add(options.durationMs, 'ms').toISOString()
+            : moment(event.dateIso).add(1, 'day').toISOString();
+
         const marketEvent = new MarketEventEntity();
         marketEvent.targetPrice = targetPrice;
         marketEvent.ticker = event.ticker;
         marketEvent.priceEffectFactor01 = event.priceEffectFactor01;
         marketEvent.effect = event.effect;
         marketEvent.dateIso = event.dateIso;
+        marketEvent.endsAtIso = endIso;
+        marketEvent.isGlobal = false;
         marketEvent.startingPrice = company.price;
         marketEvent.message = event.message;
-        const marketEventDb = await dbSource.manager.save(marketEvent);
+        const marketEventDb = await ds.manager.save(marketEvent);
 
-        // Wygeneruj stepsy prowadzace do tej ceny
-        const marketEventPriceSteps: MarketEventStepEntity[] = [];
-        const nextDay = moment(event.dateIso).add(1, 'day');
-        const targetDate = nextDay;//moment(event.dateIso);
-
-        const data = generateMarketPath({
-            startPrice: company.price,
+        const steps = await this.createPricePath({
+            company,
+            marketEventId: marketEventDb.id,
             targetPrice,
-            steps: 20,
-            startDate: event.dateIso,
-            endDate: targetDate.toISOString(),
-            ticker: event.ticker,
-            seed: 42,
+            startIso,
+            endIso,
+            steps: options.steps ?? 20,
+            seed: options.seed ?? 42,
         });
-
-        for (const step of data) {
-            const stepEntity = new MarketEventStepEntity();
-            stepEntity.dateIso = step.dateIso;
-            stepEntity.price = step.price;
-            stepEntity.ticker = step.ticker;
-            stepEntity.marketEventId = marketEventDb.id;
-            marketEventPriceSteps.push(stepEntity);
-        }
-        await dbSource.manager.save(marketEventPriceSteps);
+        return {marketEvent: marketEventDb, steps};
     }
 
+    // Stara symulacja offline: ustawia cenę wg ostatniego kroku <= dateIso.
     async updateCompanyPrices(dateIso: string) {
-        const dbSource = await getDataSource();
-        const companies = await dbSource.manager.find(CompanyEntity, {
+        const ds = getDataSource();
+        const companies = await ds.manager.find(CompanyEntity, {
             relations: ['priceHistory']
         });
         for (const company of companies) {
-            const lastPriceStep = await dbSource.manager.findOne(MarketEventStepEntity, {
+            const lastPriceStep = await ds.manager.findOne(MarketEventStepEntity, {
                 where: {
                     ticker: company.ticker,
                     dateIso: LessThanOrEqual(dateIso),
@@ -74,7 +121,7 @@ export class CompanyService {
                     price: lastPriceStep.price,
                     ticker: company.ticker,
                 } as any);
-                await dbSource.manager.save(company);
+                await ds.manager.save(company);
             }
         }
     }

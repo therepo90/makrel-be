@@ -3,49 +3,50 @@ import {
     CreateDateColumn,
     Entity,
     PrimaryGeneratedColumn,
-    Unique,
     UpdateDateColumn,
 } from 'typeorm';
+import {numericTransformer} from "./numeric-transformer";
 
 @Entity('market_event')
 export class MarketEventEntity {
     @PrimaryGeneratedColumn('uuid')
     id: string;
 
+    // null dla eventów globalnych (dotyczą całej rafy)
     @Column({type: 'text', nullable: true})
     ticker: string;
 
     @Column({type: 'text', nullable: true})
     message: string;
-    @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true,
-        transformer: {
-            to: (value: number) => value,
-            from: (value: string) => Number(value),
-        },
-    })
 
+    @Column({type: 'numeric', precision: 10, scale: 2, nullable: true, transformer: numericTransformer})
     priceEffectFactor01: number;
+
     @Column({type: 'text', nullable: true})
     dateIso: string;
+
+    // Kiedy kurs dojdzie do ceny docelowej. Do tego czasu efekt eventu jest ukryty przed graczem.
+    @Column({type: 'text', nullable: true})
+    endsAtIso: string;
+
+    @Column({type: 'boolean', default: false})
+    isGlobal: boolean;
+
+    // EARNINGS (zmienia zysk), DIVIDEND (zmienia dywidendę), SENTIMENT (tylko emocje - kurs potem wraca),
+    // PAYOUT (dzień wypłaty dywidend - informacyjny)
+    @Column({type: 'text', nullable: true})
+    kind: string;
+
+    @Column({type: 'int', default: 0})
+    seasonNumber: number;
+
     @Column({type: 'text', nullable: true})
     effect: string;
 
-    @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true,
-        transformer: {
-            to: (value: number) => value,
-            from: (value: string) => Number(value),
-        },
-    })
-
+    @Column({type: 'numeric', precision: 10, scale: 2, nullable: true, transformer: numericTransformer})
     targetPrice: number;
 
-    @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true,
-        transformer: {
-            to: (value: number) => value,
-            from: (value: string) => Number(value),
-        },
-    })
-
+    @Column({type: 'numeric', precision: 10, scale: 2, nullable: true, transformer: numericTransformer})
     startingPrice: number;
 
     @CreateDateColumn({type: 'timestamp with time zone'})
