@@ -5,6 +5,7 @@ import {TYPES} from "../di/types";
 import {AppConfig} from "../config/env";
 import {HttpError} from "./http-error";
 import {buildApiRouter} from "./routes";
+import {PRIVACY_POLICY_HTML} from "./privacy";
 
 // Aplikacja Express: CORS, JSON, trasy /api, obsługa błędów.
 export function createApp(container: Container) {
@@ -24,6 +25,11 @@ export function createApp(container: Container) {
     // sprawdzenie, czy serwer żyje (np. dla Caprovera / monitoringu)
     app.get('/', (_req: Request, res: Response) => {
         res.type('text/plain').send('OK');
+    });
+
+    // polityka prywatności (link w Google Play Console)
+    app.get('/privacy', (_req: Request, res: Response) => {
+        res.type('html').send(PRIVACY_POLICY_HTML);
     });
 
     app.use('/api', buildApiRouter(container));
