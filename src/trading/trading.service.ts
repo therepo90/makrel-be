@@ -155,6 +155,6 @@ export class TradingService {
         const yesterday = todayKey(new Date(Date.now() - 24 * 3600 * 1000));
         me.streak = me.lastTradeDay === yesterday ? me.streak + 1 : 1;
         me.lastTradeDay = today;
-        return {label: `Pierwsza transakcja dnia (passa ${me.streak} 🔥)`, xp: XP.FIRST_TRADE_OF_DAY};
+        return {label: `Pierwsza transakcja dnia (passa: ${me.streak} ${me.streak === 1 ? 'dzień' : 'dni'} z rzędu)`, xp: XP.FIRST_TRADE_OF_DAY};
     }
 }
