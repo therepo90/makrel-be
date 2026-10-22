@@ -1,17 +1,23 @@
-import dotenv from 'dotenv';
-import moment from 'moment';
 import 'reflect-metadata';
+import moment from 'moment';
+import {DataSource} from "typeorm";
 import {companies} from "./companies";
 import {companyEvents} from "./market-events";
-import {getDataSource, initContainer} from "../container";
-import {CompanyService} from "../services/company-service";
-import {delay} from "../utils";
+import {loadConfig} from "../config/env";
+import {createDataSource} from "../db/data-source";
+import {buildContainer} from "../di/container";
+import {TYPES} from "../di/types";
+import {LegacySimulationService} from "./legacy-simulation.service";
 import {CompanyEntity} from "../entities/company";
 import {renderLabeledChart} from "../asciiChart";
 
-dotenv.config();
-
-const promisify = require('util').promisify;
+const config = loadConfig();
+const container = buildContainer(config, createDataSource(config));
+const getDataSource = () => container.get<DataSource>(TYPES.DataSource);
+const initContainer = async () => {
+    console.log('initContainer');
+    await getDataSource().initialize();
+};
 
 const cleanupDb = async () => {
     console.log("Cleaning database...");
@@ -36,7 +42,7 @@ const initDb =async () => {
     await dataSource.manager.save(companies);
 };
 
-const companyService = new CompanyService();
+const companyService = container.get(LegacySimulationService);
 export async function run(): Promise<void>  {
     console.log('Run');
     await initContainer();

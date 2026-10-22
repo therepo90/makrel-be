@@ -29,8 +29,13 @@ export class MarketEventEntity {
     @Column({type: 'text', nullable: true})
     endsAtIso: string;
 
+    // true dla newsów dotyczących całego rynku (całej rafy)
     @Column({type: 'boolean', default: false})
     isGlobal: boolean;
+
+    // Kod wydarzenia rynkowego (MarketEventCode, np. CRASH, HOSSA) - tylko dla newsów rynkowych
+    @Column({type: 'text', nullable: true})
+    code: string | null;
 
     // EARNINGS (zmienia zysk), DIVIDEND (zmienia dywidendę), SENTIMENT (tylko emocje - kurs potem wraca),
     // PAYOUT (dzień wypłaty dywidend - informacyjny)

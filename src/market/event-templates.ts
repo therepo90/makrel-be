@@ -147,15 +147,7 @@ export const genericDividendTemplates: EventTemplate[] = [
     divCut('{name} obcina dywidendę. Muszelki zostają w firmie na "inwestycje".'),
 ];
 
-// Eventy globalne - zmieniają zyski całej rafy. Najmocniej czują je spółki cykliczne.
-export const globalEventTemplates: EventTemplate[] = [
-    {message: 'HOSSA NA RAFIE! Bank Centralny Głębin obniża stopy. Ryby wydają muszelki garściami.', effect: P, kind: EventKind.EARNINGS, min: 0.01, max: 0.02},
-    {message: 'Ciepły prąd morski przyniósł turystów i obfitość planktonu. Konsumpcja rośnie!', effect: P, kind: EventKind.EARNINGS, min: 0.01, max: 0.02},
-    {message: 'Sztorm na powierzchni! Statki rybackie krążą nad rafą. Gospodarka hamuje.', effect: N, kind: EventKind.EARNINGS, min: 0.01, max: 0.02},
-    {message: 'Inflacja planktonu! Bank Centralny Głębin podnosi stopy procentowe.', effect: N, kind: EventKind.EARNINGS, min: 0.01, max: 0.02},
-    {message: 'KRACH? Taksówkarz-flądra przegląda swoje portfolio. To nigdy nie wróży dobrze.', effect: N, kind: EventKind.SENTIMENT, min: 0.01, max: 0.02},
-    {message: 'Raport Banku Centralnego Głębin: "Woda jest mokra". Rynek bez reakcji.', effect: Z, kind: EventKind.SENTIMENT, min: 0, max: 0.003},
-];
+// Wydarzenia dotyczące całego rynku (hossa, krach, stopy...) są w market-event-catalog.ts
 
 export const PAYOUT_MESSAGE = 'Dzień wypłaty dywidend! Spółki dywidendowe przelały akcjonariuszom muszelki 💰';
 

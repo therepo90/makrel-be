@@ -1,35 +1,39 @@
 import 'reflect-metadata';
-import {initContainer} from "./container";
+import {loadConfig} from "./config/env";
+import {createDataSource} from "./db/data-source";
+import {buildContainer} from "./di/container";
 import {MarketEngine} from "./market/market-engine";
-import {GameService} from "./services/game-service";
-import {buildRouter} from "./api/routes";
-import {createHttpServer} from "./api/http";
+import {createApp} from "./api/app";
 
 async function bootstrap() {
-    await initContainer();
+    const config = loadConfig();
+    const dataSource = createDataSource(config);
+    await dataSource.initialize();
+
+    const container = buildContainer(config, dataSource);
 
     // silnik sam zakłada spółki i resetuje rynek na początku każdego cyklu
-    const engine = new MarketEngine();
+    const engine = container.get(MarketEngine);
     await engine.start();
 
-    const game = new GameService(engine);
-    const server = createHttpServer(buildRouter(game, engine));
-    const port = Number(process.env.PORT) || 3000;
-    server.listen(port, () => {
-        console.log(`🐟 Makrel BE słucha na http://localhost:${port}/api`);
+    const app = createApp(container);
+    const server = app.listen(config.http.port, () => {
+        console.log(`🐟 Makrel BE (${config.env}) słucha na porcie ${config.http.port} - API pod /api`);
     });
 
     const shutdown = () => {
         console.log('Zamykam rafę...');
         engine.stop();
-        server.close(() => process.exit(0));
-        setTimeout(() => process.exit(0), 2000).unref();
+        server.close(() => {
+            dataSource.destroy().finally(() => process.exit(0));
+        });
+        setTimeout(() => process.exit(0), 3000).unref();
     };
     process.on('SIGINT', shutdown);
     process.on('SIGTERM', shutdown);
 }
 
 bootstrap().catch(e => {
-    console.error('Błąd startu:', e);
+    console.error('Błąd startu:', e instanceof Error ? e.message : e);
     process.exit(1);
 });

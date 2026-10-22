@@ -1,59 +1,104 @@
-import {HttpError, RequestContext, Router} from "./http";
-import {GameService} from "../services/game-service";
+import {Request, Response, Router} from "express";
+import {Container} from "inversify";
+import {TYPES} from "../di/types";
+import {AppConfig} from "../config/env";
+import {HttpError} from "./http-error";
+import {
+    CompanyDetailQuerySchema,
+    DeviceIdSchema,
+    DevEventSchema,
+    EventsQuerySchema,
+    parse,
+    TradeSchema,
+    UpdateMeSchema,
+} from "./validation";
+import {MetaService} from "../meta/meta.service";
+import {SeasonService} from "../season/season.service";
+import {PlayerService} from "../players/player.service";
+import {CompanyQueryService} from "../companies/company-query.service";
+import {EventQueryService} from "../events/event-query.service";
+import {PortfolioService} from "../portfolio/portfolio.service";
+import {TradingService} from "../trading/trading.service";
+import {LeaderboardService} from "../leaderboard/leaderboard.service";
+import {StatusService} from "../status/status.service";
 import {MarketEngine} from "../market/market-engine";
 
-const requireDevice = (ctx: RequestContext): string => {
-    if (!ctx.deviceId) throw new HttpError(400, 'Brak nagłówka X-Device-Id');
-    return ctx.deviceId;
+// Zwraca wynik handlera jako JSON. Express 5 sam przekazuje odrzucone Promise do obsługi błędów.
+const json = (handler: (req: Request) => unknown) =>
+    async (req: Request, res: Response) => {
+        res.json((await handler(req)) ?? {ok: true});
+    };
+
+// Id urządzenia gracza z nagłówka X-Device-Id (gracze nie mają jeszcze logowania)
+const optionalDevice = (req: Request): string | null => {
+    const result = DeviceIdSchema.safeParse(req.header('x-device-id'));
+    return result.success ? result.data : null;
 };
+const requireDevice = (req: Request): string => parse(DeviceIdSchema, req.header('x-device-id') ?? '');
 
-const intParam = (value: string | null, fallback: number) => {
-    const n = Number(value);
-    return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
-};
+export function buildApiRouter(container: Container): Router {
+    const config = container.get<AppConfig>(TYPES.Config);
+    const meta = container.get(MetaService);
+    const seasons = container.get(SeasonService);
+    const players = container.get(PlayerService);
+    const companies = container.get(CompanyQueryService);
+    const events = container.get(EventQueryService);
+    const portfolio = container.get(PortfolioService);
+    const trading = container.get(TradingService);
+    const leaderboard = container.get(LeaderboardService);
+    const status = container.get(StatusService);
+    const engine = container.get(MarketEngine);
 
-export function buildRouter(game: GameService, engine: MarketEngine): Router {
-    const router = new Router()
-        .get('/api/health', () => ({ok: true, time: new Date().toISOString()}))
+    const router = Router();
 
-        // ustawienia gry: cykl inwestowania, prowizja, typy spółek
-        .get('/api/meta', () => game.meta())
-        .get('/api/season', () => game.seasonDto())
+    router.get('/health', json(() => ({ok: true, time: new Date().toISOString()})));
+    // co się dzieje na rafie: cykl, silnik rynku, aktywne newsy, gracze
+    router.get('/status', json(() => status.status()));
 
-        // gracz
-        .get('/api/me', ctx => game.me(requireDevice(ctx)))
-        .patch('/api/me', ctx => game.updateMe(requireDevice(ctx), ctx.body))
+    // ustawienia gry: cykl inwestowania, prowizja, typy spółek, newsy rynkowe
+    router.get('/meta', json(() => meta.meta()));
+    router.get('/season', json(() => seasons.seasonDto()));
 
-        // giełda
-        .get('/api/companies', () => game.listCompanies())
-        .get('/api/companies/:ticker', ctx => game.companyDetail(
-            ctx.params.ticker,
-            intParam(ctx.query.get('points'), 180),
-            ctx.deviceId,
-        ))
-        .get('/api/events', ctx => game.listEvents(
-            intParam(ctx.query.get('limit'), 30),
-            ctx.query.get('after'),
-        ))
+    // gracz
+    router.get('/me', json(req => players.me(requireDevice(req))));
+    router.patch('/me', json(req => players.updateNickname(requireDevice(req), parse(UpdateMeSchema, req.body).nickname)));
 
-        // portfel i handel
-        .get('/api/portfolio', ctx => game.portfolio(requireDevice(ctx)))
-        .post('/api/trades', ctx => game.trade(requireDevice(ctx), ctx.body))
+    // giełda
+    router.get('/companies', json(() => companies.list()));
+    router.get('/companies/:ticker', json(req => companies.detail(
+        String(req.params.ticker),
+        parse(CompanyDetailQuerySchema, req.query).points,
+        optionalDevice(req),
+    )));
+    router.get('/events', json(req => {
+        const query = parse(EventsQuerySchema, req.query);
+        return events.list(query.limit, query.after ?? null);
+    }));
 
-        // ranking wg stopy zwrotu w bieżącym cyklu
-        .get('/api/leaderboard', ctx => game.leaderboard(ctx.deviceId));
+    // portfel i handel
+    router.get('/portfolio', json(req => portfolio.portfolio(requireDevice(req))));
+    router.post('/trades', json(req => {
+        const body = parse(TradeSchema, req.body);
+        return trading.trade(requireDevice(req), {ticker: body.ticker, side: body.side, quantity: body.quantity});
+    }));
 
-    // Do testów: ręczne odpalenie eventu (np. POST /api/dev/events {"ticker":"ALG"} albo {"global":true})
-    if (process.env.NODE_ENV !== 'production') {
-        router.post('/api/dev/events', async ctx => {
+    // ranking wg stopy zwrotu w bieżącym cyklu
+    router.get('/leaderboard', json(req => leaderboard.leaderboard(optionalDevice(req))));
+
+    // Do testów: ręczne odpalenie newsa, np. POST /api/dev/events
+    //   {"ticker":"ALG"} | {"market":true} | {"code":"CRASH"}
+    if (config.http.devEndpoints) {
+        router.post('/dev/events', json(async req => {
+            const body = parse(DevEventSchema, req.body);
             const event = await engine.fireRandomEvent({
-                ticker: typeof ctx.body?.ticker === 'string' ? ctx.body.ticker.toUpperCase() : undefined,
-                global: ctx.body?.global === true ? true : undefined,
+                ticker: body.ticker,
+                market: body.market ?? body.global,
+                code: body.code,
             }).catch(e => {
                 throw new HttpError(400, e instanceof Error ? e.message : String(e));
             });
-            return {id: event.id, message: event.message, effect: event.effect, kind: event.kind, ticker: event.ticker};
-        });
+            return {id: event.id, message: event.message, effect: event.effect, kind: event.kind, code: event.code, ticker: event.ticker};
+        }));
     }
 
     return router;
