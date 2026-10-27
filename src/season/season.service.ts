@@ -3,8 +3,8 @@ import {TYPES} from "../di/types";
 import {AppConfig} from "../config/env";
 import {round2} from "../market/random";
 
-// UPCOMING - przed pierwszym otwarciem, OPEN - trwa cykl, BREAK - przerwa po cyklu (czekamy na następny),
-// FINISHED - ostatni cykl się skończył i kolejnego nie będzie (SEASON_REPEAT=false)
+// UPCOMING - przed pierwszym otwarciem, OPEN - trwa sezon, BREAK - przerwa po sezonie (tylko gdy SEASON_BREAK_HOURS > 0),
+// FINISHED - ostatni sezon się skończył i kolejnego nie będzie (SEASON_REPEAT=false)
 export type SeasonStatus = 'UPCOMING' | 'OPEN' | 'BREAK' | 'FINISHED';
 
 export interface SeasonInfo {
@@ -12,11 +12,12 @@ export interface SeasonInfo {
     status: SeasonStatus;
     start: number;
     end: number;
-    // start następnego cyklu (null, gdy kolejnego nie będzie)
+    // start następnego sezonu (null, gdy kolejnego nie będzie)
     nextStart: number | null;
 }
 
-// Harmonogram cykli inwestowania: cykl (np. 7 dni) → przerwa (np. 1 dzień) → cykl → ... od SEASON_START.
+// Harmonogram sezonów: sezon (domyślnie 2 tygodnie) → od razu kolejny sezon → ... od SEASON_START.
+// Przerwa między sezonami jest możliwa (SEASON_BREAK_HOURS), ale domyślnie jej nie ma - zawsze da się grać.
 @injectable()
 export class SeasonService {
     constructor(@inject(TYPES.Config) private readonly config: AppConfig) {
@@ -26,7 +27,7 @@ export class SeasonService {
         return this.config.game;
     }
 
-    // W przerwie numer cyklu wskazuje ten, który właśnie się skończył.
+    // W przerwie numer sezonu wskazuje ten, który właśnie się skończył.
     seasonAt(now = Date.now()): SeasonInfo {
         const {seasonStart, seasonLengthMs, seasonBreakMs, seasonRepeat} = this.game;
         const period = seasonLengthMs + seasonBreakMs;
@@ -43,7 +44,7 @@ export class SeasonService {
         return {number: index + 1, status: seasonRepeat ? 'BREAK' : 'FINISHED', start, end, nextStart};
     }
 
-    // Jaka część cyklu już minęła (0..1)
+    // Jaka część sezonu już minęła (0..1)
     progress(season: SeasonInfo, now = Date.now()): number {
         return Math.min(1, Math.max(0, (now - season.start) / this.game.seasonLengthMs));
     }
@@ -52,7 +53,7 @@ export class SeasonService {
         return this.game.seasonLengthMs / this.game.dividendPayouts;
     }
 
-    // Ile rat dywidendy powinno być już wypłaconych w tym cyklu
+    // Ile rat dywidendy powinno być już wypłaconych w tym sezonie
     dividendsDue(season: SeasonInfo, now = Date.now()): number {
         const until = Math.min(now, season.end);
         return Math.min(this.game.dividendPayouts, Math.max(0, Math.floor((until - season.start) / this.dividendIntervalMs)));

@@ -1,7 +1,7 @@
 import {Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn} from 'typeorm';
 
-// Gracz. XP, poziom i passa są stałe między cyklami (jak w Duolingo),
-// a pieniądze i akcje są osobne w każdym cyklu (AccountEntity).
+// Gracz. XP, poziom i passa są stałe między sezonami (jak w Duolingo),
+// a pieniądze i akcje są osobne w każdym sezonie (AccountEntity).
 @Entity('player')
 export class PlayerEntity {
     @PrimaryGeneratedColumn('uuid')
@@ -27,6 +27,11 @@ export class PlayerEntity {
 
     @Column({type: 'int', default: 0})
     tradesCount: number;
+
+    // Sztuczny gracz (BotService) - udaje społeczność. Aplikacja tego nie widzi, ranking traktuje go jak każdego.
+    @Index()
+    @Column({type: 'boolean', default: false})
+    isBot: boolean;
 
     @CreateDateColumn({type: 'timestamp with time zone'})
     createdAt: Date;

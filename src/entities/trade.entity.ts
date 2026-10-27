@@ -48,6 +48,14 @@ export class TradeEntity {
     @Column({type: 'text', nullable: true})
     reactedToEventId: string | null;
 
+    // GOOD / BAD / NEUTRAL (ReactionVerdict) - ustawiane, gdy news zostanie oceniony; null = jeszcze czeka
+    @Column({type: 'text', nullable: true})
+    reactionVerdict: string | null;
+
+    // XP przyznane po ocenie newsa (osobno od xpGained z chwili transakcji)
+    @Column({type: 'int', default: 0})
+    reactionXp: number;
+
     @Column({type: 'text'})
     dateIso: string;
 

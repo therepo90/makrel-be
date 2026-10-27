@@ -9,8 +9,8 @@ import {pct, round2} from "../market/random";
 
 export type EventScope = 'COMPANY' | 'MARKET';
 
-// Odczyt newsów. Efekt i faktyczna zmiana kursu są ujawniane dopiero, gdy rynek "przetrawi" news -
-// wcześniej gracz musi sam ocenić, czy to dobra czy zła wiadomość.
+// Odczyt newsów. Efekt i faktyczna zmiana kursu są ujawniane dopiero, gdy news zostanie oceniony
+// (>= 30 min po publikacji) - wcześniej gracz musi sam ocenić, czy to dobra czy zła wiadomość.
 @injectable()
 export class EventQueryService {
     constructor(
@@ -35,13 +35,16 @@ export class EventQueryService {
 
     toDto(event: MarketEventEntity, companies: Map<string, CompanyEntity>) {
         const company = event.ticker ? companies.get(event.ticker) : undefined;
-        const resolved = !event.endsAtIso || Date.parse(event.endsAtIso) <= Date.now();
         const isPayout = event.kind === 'PAYOUT';
+        // news jest oceniany dopiero po przetrawieniu (NewsResolutionService), wypłata dywidend od razu
+        const resolved = isPayout || !!event.resolvedAtIso;
         const market = marketEventDefinition(event.code);
         const scope: EventScope = event.isGlobal ? 'MARKET' : 'COMPANY';
         let changePct: number | null = null;
         if (resolved && !isPayout) {
-            if (!event.isGlobal && event.startingPrice) {
+            if (event.actualChangePct !== null && event.actualChangePct !== undefined) {
+                changePct = event.actualChangePct;
+            } else if (!event.isGlobal && event.startingPrice) {
                 changePct = pct(event.targetPrice, event.startingPrice);
             } else if (event.isGlobal && event.code) {
                 // dla newsów rynkowych: średnia zmiana kursów wszystkich spółek
@@ -62,7 +65,8 @@ export class EventQueryService {
             dateIso: event.dateIso,
             endsAtIso: event.endsAtIso ?? null,
             resolved,
-            effect: resolved ? event.effect : null,
+            // faktyczny wynik (w którą stronę poszedł kurs), a nie zamiar generatora
+            effect: resolved ? (event.outcome ?? event.effect) : null,
             changePct,
         };
     }

@@ -54,6 +54,19 @@ export class MarketEventEntity {
     @Column({type: 'numeric', precision: 10, scale: 2, nullable: true, transformer: numericTransformer})
     startingPrice: number;
 
+    // Ocena newsa po jego przetrawieniu (>= NEWS_RESOLVE_AFTER_MS): w którą stronę faktycznie poszedł kurs.
+    // Dopiero wtedy gracze dostają XP za trafne reakcje, a efekt jest pokazywany w aplikacji.
+    @Column({type: 'text', nullable: true})
+    resolvedAtIso: string | null;
+
+    // POSITIVE / NEGATIVE / NEUTRAL (MarketEventEffect) wg faktycznej zmiany kursu
+    @Column({type: 'text', nullable: true})
+    outcome: string | null;
+
+    // Faktyczna zmiana kursu od newsa do oceny w % (dla newsów rynkowych - średnia spółek, których dotyczył)
+    @Column({type: 'numeric', precision: 10, scale: 2, nullable: true, transformer: numericTransformer})
+    actualChangePct: number | null;
+
     @CreateDateColumn({type: 'timestamp with time zone'})
     createdAt: Date;
 

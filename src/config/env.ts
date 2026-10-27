@@ -29,39 +29,50 @@ export const EnvSchema = z.object({
     DB_SYNC: flag(false),
     DB_LOGGING: flag(false),
 
-    // --- cykle inwestowania
+    // --- sezony (dawniej "cykle inwestowania")
     // data otwarcia giełdy
     SEASON_START: isoDate.default('2026-11-10T09:00:00+01:00'),
-    // długość jednego cyklu w godzinach (168 = tydzień)
-    SEASON_LENGTH_HOURS: positive(168),
-    // przerwa między cyklami w godzinach - giełda zamknięta, ranking zamrożony (24 = 1 dzień)
-    SEASON_BREAK_HOURS: nonNegative(24),
-    // czy po przerwie rusza kolejny cykl
+    // długość jednego sezonu w godzinach (336 = 2 tygodnie)
+    SEASON_LENGTH_HOURS: positive(336),
+    // przerwa między sezonami w godzinach - 0 = nowy sezon rusza od razu, zawsze da się grać
+    SEASON_BREAK_HOURS: nonNegative(0),
+    // czy po sezonie rusza kolejny
     SEASON_REPEAT: flag(true),
 
     // --- gracz i handel
-    // ile muszelek dostaje każdy gracz na start cyklu
+    // ile muszelek dostaje każdy gracz na start sezonu
     STARTING_CASH: positive(10000),
     // prowizja od transakcji w % i minimalna kwota prowizji
     TRADE_FEE_PCT: z.coerce.number().min(0).max(100).default(0.2),
     TRADE_FEE_MIN: nonNegative(1),
-    // ile razy w cyklu wypłacane są dywidendy (7 = codziennie przy tygodniowym cyklu)
-    DIVIDEND_PAYOUTS: z.coerce.number().int().min(1).default(7),
-    // czy w rankingu pokazywać sztuczne ryby, gdy graczy jest mało
-    LEADERBOARD_BOTS: flag(true),
+    // ile razy w sezonie wypłacane są dywidendy (14 = codziennie przy 2-tygodniowym sezonie)
+    DIVIDEND_PAYOUTS: z.coerce.number().int().min(1).default(14),
     // ile czasu po newsie transakcja liczy się jako reakcja na niego
-    REACTION_WINDOW_MS: positive(3 * 60 * 1000),
+    REACTION_WINDOW_MS: positive(10 * 60 * 1000),
+    // XP za trafną reakcję - przyznawane dopiero, gdy news zostanie oceniony
+    GOOD_REACTION_XP: z.coerce.number().int().min(0).default(25),
 
     // --- silnik rynku
     TICK_MS: z.coerce.number().int().min(100).default(5000),
-    EVENT_MIN_MS: positive(60000),
-    EVENT_MAX_MS: positive(150000),
-    EVENT_DURATION_MIN_MS: positive(60000),
-    EVENT_DURATION_MAX_MS: positive(150000),
+    // co ile pojawia się news (losowo z przedziału)
+    EVENT_MIN_MS: positive(4 * 60 * 1000),
+    EVENT_MAX_MS: positive(10 * 60 * 1000),
+    // jak długo kurs "trawi" news - po tym czasie news jest oceniany (dobry / zły / bez wpływu)
+    EVENT_DURATION_MIN_MS: positive(30 * 60 * 1000),
+    EVENT_DURATION_MAX_MS: positive(45 * 60 * 1000),
+    // ocena newsa nigdy nie zapada wcześniej niż po tym czasie (nawet przy krótszym EVENT_DURATION_*)
+    NEWS_RESOLVE_AFTER_MS: positive(30 * 60 * 1000),
+    // zmiana kursu (w %) poniżej tej wartości = news bez wpływu (NEUTRAL)
+    NEWS_NEUTRAL_THRESHOLD_PCT: nonNegative(0.5),
     // szansa, że news dotyczy całego rynku (hossa, krach, stopy...), a nie jednej spółki
     MARKET_EVENT_CHANCE: z.coerce.number().min(0).max(1).default(0.2),
-    // jak mocno kurs ciągnie do wartości godziwej (na tick)
-    REVERSION_STRENGTH: positive(0.0015),
+
+    // --- boty (sztuczni gracze zapisani w bazie z flagą isBot)
+    BOTS_ENABLED: flag(true),
+    BOTS_COUNT: z.coerce.number().int().min(0).max(60).default(30),
+    // co ile boty rozglądają się po rynku
+    BOT_TICK_MS: z.coerce.number().int().min(1000).default(60 * 1000),
+
 })
     .refine(e => e.EVENT_MIN_MS <= e.EVENT_MAX_MS, {message: 'EVENT_MIN_MS nie może być większe od EVENT_MAX_MS', path: ['EVENT_MIN_MS']})
     .refine(e => e.EVENT_DURATION_MIN_MS <= e.EVENT_DURATION_MAX_MS, {message: 'EVENT_DURATION_MIN_MS nie może być większe od EVENT_DURATION_MAX_MS', path: ['EVENT_DURATION_MIN_MS']});
@@ -94,8 +105,8 @@ export interface AppConfig {
         feeRate: number;
         feeMin: number;
         dividendPayouts: number;
-        leaderboardBots: boolean;
         reactionWindowMs: number;
+        goodReactionXp: number;
     };
     market: {
         tickMs: number;
@@ -103,11 +114,17 @@ export interface AppConfig {
         eventMaxMs: number;
         eventDurationMinMs: number;
         eventDurationMaxMs: number;
+        newsResolveAfterMs: number;
+        newsNeutralThresholdPct: number;
         marketEventChance: number;
         dividendEventChance: number;
-        reversionStrength: number;
         recentPricesLimit: number;
         backfillPoints: number;
+    };
+    bots: {
+        enabled: boolean;
+        count: number;
+        tickMs: number;
     };
 }
 
@@ -151,8 +168,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
             feeRate: e.TRADE_FEE_PCT / 100,
             feeMin: e.TRADE_FEE_MIN,
             dividendPayouts: e.DIVIDEND_PAYOUTS,
-            leaderboardBots: e.LEADERBOARD_BOTS,
             reactionWindowMs: e.REACTION_WINDOW_MS,
+            goodReactionXp: e.GOOD_REACTION_XP,
         },
         market: {
             tickMs: e.TICK_MS,
@@ -160,11 +177,17 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
             eventMaxMs: e.EVENT_MAX_MS,
             eventDurationMinMs: e.EVENT_DURATION_MIN_MS,
             eventDurationMaxMs: e.EVENT_DURATION_MAX_MS,
+            newsResolveAfterMs: e.NEWS_RESOLVE_AFTER_MS,
+            newsNeutralThresholdPct: e.NEWS_NEUTRAL_THRESHOLD_PCT,
             marketEventChance: e.MARKET_EVENT_CHANCE,
             dividendEventChance: 0.12,
-            reversionStrength: e.REVERSION_STRENGTH,
             recentPricesLimit: 240,
             backfillPoints: 120,
+        },
+        bots: {
+            enabled: e.BOTS_ENABLED,
+            count: e.BOTS_COUNT,
+            tickMs: e.BOT_TICK_MS,
         },
     };
 }

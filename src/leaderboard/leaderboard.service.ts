@@ -9,9 +9,8 @@ import {CompanyEntity} from "../entities/company";
 import {SeasonService} from "../season/season.service";
 import {levelInfo} from "../players/levels";
 import {pct, round2} from "../market/random";
-import {BOTS, botReturnFraction} from "./bots";
 
-// Ranking graczy wg stopy zwrotu w bieżącym cyklu
+// Ranking graczy wg stopy zwrotu w bieżącym sezonie
 @injectable()
 export class LeaderboardService {
     constructor(
@@ -48,26 +47,11 @@ export class LeaderboardService {
                     returnPct: pct(totalValue, account.startingCash),
                     level: levelInfo(player.xp).level,
                     isMe: player.deviceId === deviceId,
+                    // boty (BotService) celowo wyglądają w aplikacji jak zwykli gracze - flaga jest tylko w bazie
                     isBot: false,
                 };
             })
             .filter((e): e is NonNullable<typeof e> => e !== null);
-
-        if (this.config.game.leaderboardBots) {
-            const progress = this.seasons.progress(season);
-            const startingCash = this.config.game.startingCash;
-            for (const bot of BOTS) {
-                const totalValue = round2(startingCash * (1 + botReturnFraction(bot, progress)));
-                entries.push({
-                    nickname: bot.nickname,
-                    totalValue,
-                    returnPct: pct(totalValue, startingCash),
-                    level: bot.level,
-                    isMe: false,
-                    isBot: true,
-                });
-            }
-        }
 
         const ranked = entries
             .sort((a, b) => b.returnPct - a.returnPct || b.totalValue - a.totalValue)

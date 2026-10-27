@@ -1,8 +1,8 @@
 import {Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, Unique, UpdateDateColumn} from 'typeorm';
 import {numericTransformer} from "./numeric-transformer";
 
-// Konto gracza w danym cyklu inwestowania. Każdy cykl zaczyna się od tej samej kwoty,
-// a dołączyć można w dowolnym momencie trwającego cyklu.
+// Konto gracza w danym sezonie inwestowania. Każdy sezon zaczyna się od tej samej kwoty,
+// a dołączyć można w dowolnym momencie trwającego sezonu.
 @Entity('account')
 @Unique(['playerId', 'seasonNumber'])
 export class AccountEntity {

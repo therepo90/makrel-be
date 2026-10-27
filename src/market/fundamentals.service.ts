@@ -45,13 +45,15 @@ export class FundamentalsService {
         return expected > 0 ? fairValue(company) / expected : 1;
     }
 
+    // Czas trawienia newsa = czas do jego oceny, więc nigdy krótszy niż NEWS_RESOLVE_AFTER_MS
     randomDuration(multiplier = 1): number {
-        const {eventDurationMinMs, eventDurationMaxMs} = this.config.market;
-        return Math.round(randBetween(eventDurationMinMs, eventDurationMaxMs) * multiplier);
+        const {eventDurationMinMs, eventDurationMaxMs, newsResolveAfterMs} = this.config.market;
+        return Math.max(newsResolveAfterMs, Math.round(randBetween(eventDurationMinMs, eventDurationMaxMs) * multiplier));
     }
 
     // Wpływ newsa na fundamenty: zmiana zysku (EARNINGS) albo dywidendy (DIVIDEND).
-    // SENTIMENT nie zmienia nic - kurs po skoku wróci w stronę wartości godziwej.
+    // SENTIMENT nie zmienia nic - wycena odjeżdża od wartości godziwej, więc kolejne newsy
+    // częściej będą ją korygować (negativeChance).
     applyFundamentals(company: CompanyEntity, kind: EventKind, effect: MarketEventEffect, move: number) {
         if (kind === EventKind.EARNINGS) {
             const eps = Number(company.eps) || 0;

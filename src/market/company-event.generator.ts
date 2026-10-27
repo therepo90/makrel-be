@@ -74,7 +74,7 @@ export class CompanyEventGenerator {
     // Szansa na zły news rośnie, gdy:
     //  - (wyniki) zysk odjechał w górę od tego, czego można się spodziewać po typie i tempie wzrostu,
     //  - (emocje) kurs jest drogi względem wartości godziwej, czyli C/Z wysokie jak na typ,
-    //  - (dywidenda) dywidenda jest już dużo wyższa niż na starcie cyklu.
+    //  - (dywidenda) dywidenda jest już dużo wyższa niż na starcie sezonu.
     // I odwrotnie - dzięki temu kursy przez tydzień nie odpływają w nieskończoność.
     private chooseEffect(company: CompanyEntity, kind: EventKind): MarketEventEffect {
         if (kind !== EventKind.DIVIDEND && Math.random() < 0.12) return MarketEventEffect.NEUTRAL;

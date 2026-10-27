@@ -67,14 +67,15 @@ export class StatusService {
         const marketEventsInSeason = await this.ds.manager.countBy(MarketEventEntity, {seasonNumber: season.number, isGlobal: true});
 
         const dayAgoIso = new Date(now - 24 * 3600 * 1000).toISOString();
-        const [playersTotal, playersInSeason, tradesInSeason, tradesLast24h] = await Promise.all([
-            this.ds.manager.count(PlayerEntity),
+        const [playersTotal, bots, playersInSeason, tradesInSeason, tradesLast24h] = await Promise.all([
+            this.ds.manager.countBy(PlayerEntity, {isBot: false}),
+            this.ds.manager.countBy(PlayerEntity, {isBot: true}),
             this.ds.manager.countBy(AccountEntity, {seasonNumber: season.number}),
             this.ds.manager.countBy(TradeEntity, {seasonNumber: season.number}),
             this.ds.manager.countBy(TradeEntity, {dateIso: MoreThanOrEqual(dayAgoIso)}),
         ]);
 
-        // Indeks rafy: średnia zmiana kursów od startu cyklu, 1000 pkt = poziom startowy
+        // Indeks rafy: średnia zmiana kursów od startu sezonu, 1000 pkt = poziom startowy
         const ratios = companySeeds
             .map(seed => {
                 const company = byTicker.get(seed.ticker);
@@ -115,12 +116,14 @@ export class StatusService {
                         changeSinceSeasonStartPct: seed ? pct(c.price, seed.price) : null,
                         valuation: valuation(c),
                         // czy kurs właśnie płynie po ścieżce po newsie
-                        reactingToNews: this.paths.has(c.ticker),
+                        reactingToNews: this.paths.isActive(c.ticker, now),
                     };
                 }),
             },
             players: {
+                // prawdziwi gracze; boty liczone osobno (inSeason i transakcje obejmują jednych i drugich)
                 total: playersTotal,
+                bots,
                 inSeason: playersInSeason,
                 tradesInSeason,
                 tradesLast24h,
@@ -133,13 +136,13 @@ export class StatusService {
         const at = (t: number) => new Date(t).toLocaleString('pl-PL', {timeZone: 'Europe/Warsaw'});
         switch (season.status) {
             case 'UPCOMING':
-                return `Giełda jeszcze zamknięta. Cykl ${season.number} startuje ${at(season.start)} (za ${formatDuration(season.start - now)}).`;
+                return `Giełda jeszcze zamknięta. Sezon ${season.number} startuje ${at(season.start)} (za ${formatDuration(season.start - now)}).`;
             case 'OPEN':
-                return `Trwa cykl ${season.number}: ${Math.round(this.seasons.progress(season, now) * 100)}% za nami, do końca ${formatDuration(season.end - now)} (${at(season.end)}).`;
+                return `Trwa sezon ${season.number}: ${Math.round(this.seasons.progress(season, now) * 100)}% za nami, do końca ${formatDuration(season.end - now)} (${at(season.end)}).`;
             case 'BREAK':
-                return `Przerwa po cyklu ${season.number}. Cykl ${season.number + 1} startuje ${at(season.nextStart!)} (za ${formatDuration(season.nextStart! - now)}).`;
+                return `Przerwa po sezonie ${season.number}. Sezon ${season.number + 1} startuje ${at(season.nextStart!)} (za ${formatDuration(season.nextStart! - now)}).`;
             case 'FINISHED':
-                return `Ostatni cykl (${season.number}) zakończył się ${at(season.end)}. Kolejnych nie będzie (SEASON_REPEAT=false).`;
+                return `Ostatni sezon (${season.number}) zakończył się ${at(season.end)}. Kolejnych nie będzie (SEASON_REPEAT=false).`;
         }
     }
 }

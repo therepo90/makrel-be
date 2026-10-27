@@ -3,7 +3,7 @@ import {COMPANY_TYPE_PROFILES} from "../models/companyType";
 import {MARKET_EVENTS} from "../market/market-event-catalog";
 import {SeasonService} from "../season/season.service";
 
-// Ustawienia gry dla aplikacji: cykl inwestowania, prowizja, typy spółek, rodzaje newsów rynkowych.
+// Ustawienia gry dla aplikacji: sezon inwestowania, prowizja, typy spółek, rodzaje newsów rynkowych.
 @injectable()
 export class MetaService {
     constructor(@inject(SeasonService) private readonly seasons: SeasonService) {

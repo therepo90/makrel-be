@@ -11,7 +11,7 @@ import {SeasonInfo, SeasonService} from "../season/season.service";
 import {pct, round2} from "../market/random";
 import {FISH_NAMES, levelInfo, todayKey} from "./levels";
 
-// Gracze (rozpoznawani po id urządzenia) i ich konta w kolejnych cyklach.
+// Gracze (rozpoznawani po id urządzenia) i ich konta w kolejnych sezonach.
 @injectable()
 export class PlayerService {
     constructor(
@@ -43,7 +43,7 @@ export class PlayerService {
         }
     }
 
-    // Konto w danym cyklu - zakładane przy pierwszej wizycie (dołączyć można w trakcie cyklu)
+    // Konto w danym sezonie - zakładane przy pierwszej wizycie (dołączyć można w trakcie sezonu)
     async getOrCreateAccount(player: PlayerEntity, season: SeasonInfo): Promise<AccountEntity> {
         const existing = await this.ds.manager.findOneBy(AccountEntity, {playerId: player.id, seasonNumber: season.number});
         if (existing) return existing;

@@ -9,7 +9,7 @@ import {SeasonService} from "../season/season.service";
 import {PlayerService} from "../players/player.service";
 import {positionDto, tradeDto} from "./portfolio.mappers";
 
-// Portfel gracza w bieżącym cyklu: podsumowanie, pozycje, ostatnie transakcje.
+// Portfel gracza w bieżącym sezonie: podsumowanie, pozycje, ostatnie transakcje.
 @injectable()
 export class PortfolioService {
     constructor(

@@ -36,15 +36,15 @@ export class CompanyEntity {
 
     // --- wskaźniki fundamentalne ---
 
-    // Zysk na akcję (roczny, "rok" = jeden cykl gry). Ujemny = strata. Rośnie w czasie o profitGrowth.
+    // Zysk na akcję (roczny, "rok" = jeden sezon gry). Ujemny = strata. Rośnie w czasie o profitGrowth.
     @Column({type: 'numeric', precision: 12, scale: 4, nullable: true, transformer: numericTransformer})
     eps: number;
 
-    // Dywidenda na akcję (roczna) - wypłacana w ratach w trakcie cyklu
+    // Dywidenda na akcję (roczna) - wypłacana w ratach w trakcie sezonu
     @Column({type: 'numeric', precision: 12, scale: 4, nullable: true, transformer: numericTransformer})
     dividendPerShare: number;
 
-    // Tempo wzrostu zysku w skali cyklu (0.25 = +25%)
+    // Tempo wzrostu zysku w skali sezonu (0.25 = +25%)
     @Column({type: 'numeric', precision: 8, scale: 4, nullable: true, transformer: numericTransformer})
     profitGrowth: number;
 

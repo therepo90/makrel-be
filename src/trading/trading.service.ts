@@ -99,10 +99,8 @@ export class TradingService {
             const streakBonus = this.updateStreak(me);
             if (streakBonus) xpBreakdown.push(streakBonus);
 
-            const reaction = await this.reactions.evaluate(manager, me.id, company, side, season.number);
-            if (reaction?.verdict === 'GOOD') {
-                xpBreakdown.push({label: 'Trafna reakcja na news', xp: XP.GOOD_REACTION});
-            }
+            // XP za trafną reakcję przyjdzie dopiero po ocenie newsa (NewsResolutionService)
+            const reaction = await this.reactions.evaluate(manager, me.id, company, season.number);
 
             const xpGained = xpBreakdown.reduce((sum, item) => sum + item.xp, 0);
             me.xp += xpGained;
@@ -141,10 +139,10 @@ export class TradingService {
             throw new HttpError(400, `Giełda jeszcze zamknięta. Otwarcie: ${plDate(season.start)}`);
         }
         if (season.status === 'BREAK' && season.nextStart) {
-            throw new HttpError(400, `Przerwa między cyklami. Następny start: ${plDate(season.nextStart)}`);
+            throw new HttpError(400, `Przerwa między sezonami. Następny start: ${plDate(season.nextStart)}`);
         }
         if (season.status === 'FINISHED') {
-            throw new HttpError(400, 'Cykl inwestowania się zakończył. Sprawdź ranking!');
+            throw new HttpError(400, 'Sezon się zakończył. Sprawdź ranking!');
         }
     }
 

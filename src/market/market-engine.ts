@@ -8,8 +8,8 @@ import {MarketEventEntity} from "../entities/market-event.entity";
 import {typeProfile} from "../models/companyType";
 import {MarketEventCode} from "../models/market-event-code";
 import {SeasonService} from "../season/season.service";
-import {fairValue} from "./valuation";
 import {MarketSeasonService} from "./market-season.service";
+import {NewsResolutionService} from "./news-resolution.service";
 import {DividendService} from "./dividend.service";
 import {PriceHistoryCache} from "./price-history-cache";
 import {PricePathStore} from "./price-path-store";
@@ -26,7 +26,7 @@ export interface FireEventOptions {
 }
 
 // Serce symulacji: co TICK_MS przesuwa kursy, co EVENT_MIN_MS..EVENT_MAX_MS publikuje news,
-// pilnuje cykli i dywidend.
+// ocenia przetrawione newsy, pilnuje sezonów i dywidend.
 @injectable()
 export class MarketEngine {
     private tickTimer: NodeJS.Timeout | null = null;
@@ -53,6 +53,7 @@ export class MarketEngine {
         @inject(PricePathStore) private readonly paths: PricePathStore,
         @inject(CompanyEventGenerator) private readonly companyEvents: CompanyEventGenerator,
         @inject(MarketWideEventGenerator) private readonly marketEvents: MarketWideEventGenerator,
+        @inject(NewsResolutionService) private readonly resolutions: NewsResolutionService,
     ) {
     }
 
@@ -65,7 +66,7 @@ export class MarketEngine {
         this.scheduleNextEvent();
         this.startedAt = Date.now();
         console.log(`[market] silnik ruszył: tick co ${tickMs}ms, newsy co ${eventMinMs}-${eventMaxMs}ms`);
-        console.log(`[market] cykl ${season.number}: ${season.status}, ${new Date(season.start).toISOString()} → ${new Date(season.end).toISOString()}`);
+        console.log(`[market] sezon ${season.number}: ${season.status}, ${new Date(season.start).toISOString()} → ${new Date(season.end).toISOString()}`);
     }
 
     stop() {
@@ -122,7 +123,7 @@ export class MarketEngine {
         this.ticks++;
         this.lastTickAt = Date.now();
         if (season.status !== 'OPEN') {
-            // giełda zamknięta - kursy stoją; po końcu cyklu dopłacamy ostatnią ratę dywidendy
+            // giełda zamknięta - kursy stoją; po końcu sezonu dopłacamy ostatnią ratę dywidendy
             if (season.status === 'BREAK' || season.status === 'FINISHED') {
                 await this.dividends.payIfDue(season);
             }
@@ -133,7 +134,7 @@ export class MarketEngine {
         const nowIso = new Date(now).toISOString();
         const companies = await this.ds.manager.find(CompanyEntity);
         const history: CompanyPriceEntity[] = [];
-        // jaka część "roku" (cyklu) mija w jednym ticku
+        // jaka część "roku" (sezonu) mija w jednym ticku
         const yearFraction = this.config.market.tickMs / this.config.game.seasonLengthMs;
 
         for (const company of companies) {
@@ -141,7 +142,7 @@ export class MarketEngine {
             if (company.eps > 0 && company.profitGrowth) {
                 company.eps = round4(company.eps * Math.pow(1 + Number(company.profitGrowth), yearFraction));
             }
-            const price = Math.max(0.5, round2(this.nextPrice(company, now, yearFraction)));
+            const price = Math.max(0.5, round2(this.nextPrice(company, now)));
             company.price = price;
             history.push(this.ds.manager.create(CompanyPriceEntity, {
                 ticker: company.ticker,
@@ -155,27 +156,31 @@ export class MarketEngine {
         await this.ds.manager.save(companies);
         await this.ds.manager.save(history);
         await this.dividends.payIfDue(season);
+        await this.resolutions.resolveDue(companies);
     }
 
-    private nextPrice(company: CompanyEntity, now: number, yearFraction: number): number {
-        const profile = typeProfile(company.type);
+    // Jedynym motorem kursu jest ostatni news: kurs płynie po jego ścieżce, a potem stoi przy cenie docelowej.
+    // Typ spółki, jej wycena i zyski wpływają na to, jak mocny i w którą stronę jest news (generatory newsów),
+    // ale między newsami kurs już sam nie dryfuje - dzięki temu trafna reakcja na news zawsze się opłaca.
+    private nextPrice(company: CompanyEntity, now: number): number {
+        const noise = 1 + gaussian() * typeProfile(company.type).volatility * 0.3;
         const path = this.paths.get(company.ticker);
         if (path) {
             if (now >= path.endT) {
                 // news "przetrawiony" - lądujemy dokładnie na cenie docelowej
-                this.paths.delete(company.ticker);
+                this.paths.finish(company.ticker);
                 return path.points[path.points.length - 1].price;
             }
-            const onPath = this.paths.interpolate(path, now);
-            return onPath * (1 + gaussian() * profile.volatility * 0.3);
+            return this.paths.interpolate(path, now) * noise;
         }
 
-        // bez newsów: wzrost zysku + powrót do wartości godziwej (C/Z typu) + szum
-        const fair = fairValue(company);
-        const growth = Math.pow(1 + Math.max(0, Number(company.profitGrowth) || 0), yearFraction) - 1;
-        const reversion = fair > 0 ? this.config.market.reversionStrength * Math.log(fair / company.price) : 0;
-        const change = growth + reversion + gaussian() * profile.volatility;
-        return company.price * (1 + change);
+        // bez newsa: szum wokół ostatniej ceny docelowej (nie kumuluje się, więc kurs nie odpływa)
+        let anchor = this.paths.anchor(company.ticker);
+        if (anchor === undefined) {
+            anchor = company.price;
+            this.paths.setAnchor(company.ticker, anchor);
+        }
+        return anchor * noise;
     }
 
     // ---------------------------------------------------------------- newsy
@@ -195,33 +200,38 @@ export class MarketEngine {
         }, delay);
     }
 
-    fireRandomEvent(options: FireEventOptions = {}): Promise<MarketEventEntity> {
+    // null - wszystkie spółki trawią jeszcze swoje newsy, tym razem nic nie wychodzi
+    fireRandomEvent(options: FireEventOptions = {}): Promise<MarketEventEntity | null> {
         return this.exclusive(() => this.fireNow(options));
     }
 
-    private async fireNow(options: FireEventOptions): Promise<MarketEventEntity> {
+    private async fireNow(options: FireEventOptions): Promise<MarketEventEntity | null> {
         if (this.seasons.seasonAt().status !== 'OPEN') {
-            throw new Error('Giełda jest zamknięta - poza cyklem nie ma newsów');
+            throw new Error('Giełda jest zamknięta - poza sezonem nie ma newsów');
         }
         const companies = await this.ds.manager.find(CompanyEntity);
         if (!companies.length) {
             throw new Error('Brak spółek - nie ma komu robić newsów');
         }
 
+        // News nie przerywa newsa, który spółka jeszcze trawi - inaczej ocena wcześniejszego newsa
+        // (po >= 30 min) mierzyłaby skutki kolejnego. Wyjątek: ręczne newsy z /api/dev/events.
+        const forced = !!options.ticker || !!options.market || !!options.code;
+        const idle = companies.filter(c => !this.paths.isActive(c.ticker));
+        if (!forced && !idle.length) return null;
+
         const marketWide = options.market || !!options.code
-            || (!options.ticker && Math.random() < this.config.market.marketEventChance);
+            || (!options.ticker && idle.length >= companies.length / 2 && Math.random() < this.config.market.marketEventChance);
         let event: MarketEventEntity;
         if (marketWide) {
-            event = await this.marketEvents.fire(companies, options.code);
+            event = await this.marketEvents.fire(forced ? companies : idle, options.code);
         } else {
             let company: CompanyEntity | undefined;
             if (options.ticker) {
                 company = companies.find(c => c.ticker === options.ticker);
                 if (!company) throw new Error(`Nie ma spółki ${options.ticker}`);
             } else {
-                // wolimy spółki, które akurat nie trawią innego newsa
-                const idle = companies.filter(c => !this.paths.has(c.ticker));
-                company = pick(idle.length ? idle : companies);
+                company = pick(idle);
             }
             event = await this.companyEvents.fire(company);
         }

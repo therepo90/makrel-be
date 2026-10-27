@@ -22,6 +22,8 @@ import {LeaderboardService} from "../leaderboard/leaderboard.service";
 import {MetaService} from "../meta/meta.service";
 import {StatusService} from "../status/status.service";
 import {LegacySimulationService} from "../runners/legacy-simulation.service";
+import {NewsResolutionService} from "../market/news-resolution.service";
+import {BotService} from "../bots/bot.service";
 
 // Wszystkie serwisy aplikacji. Każdy jest singletonem - silnik rynku trzyma stan w pamięci.
 const SERVICES = [
@@ -34,6 +36,7 @@ const SERVICES = [
     FundamentalsService,
     CompanyEventGenerator,
     MarketWideEventGenerator,
+    NewsResolutionService,
     MarketEngine,
     PlayerService,
     CompanyQueryService,
@@ -45,13 +48,13 @@ const SERVICES = [
     MetaService,
     StatusService,
     LegacySimulationService,
+    BotService,
 ];
 
 export function buildContainer(config: AppConfig, dataSource: DataSource): Container {
     const container = new Container();
     container.bind<AppConfig>(TYPES.Config).toConstantValue(config);
-    container.bind<DataSource>(TYPES.DataSource).toConstantValue(dataSource);
-    for (const service of SERVICES) {
+    container.bind<DataSource>(TYPES.DataSource).toConstantValue(dataSource);    for (const service of SERVICES) {
         container.bind(service as any).toSelf().inSingletonScope();
     }
     return container;

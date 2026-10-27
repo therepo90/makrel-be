@@ -52,10 +52,10 @@ export function buildApiRouter(container: Container): Router {
     const router = Router();
 
     router.get('/health', json(() => ({ok: true, time: new Date().toISOString()})));
-    // co się dzieje na rafie: cykl, silnik rynku, aktywne newsy, gracze
+    // co się dzieje na rafie: sezon, silnik rynku, aktywne newsy, gracze
     router.get('/status', json(() => status.status()));
 
-    // ustawienia gry: cykl inwestowania, prowizja, typy spółek, newsy rynkowe
+    // ustawienia gry: sezon inwestowania, prowizja, typy spółek, newsy rynkowe
     router.get('/meta', json(() => meta.meta()));
     router.get('/season', json(() => seasons.seasonDto()));
 
@@ -82,7 +82,7 @@ export function buildApiRouter(container: Container): Router {
         return trading.trade(requireDevice(req), {ticker: body.ticker, side: body.side, quantity: body.quantity});
     }));
 
-    // ranking wg stopy zwrotu w bieżącym cyklu
+    // ranking wg stopy zwrotu w bieżącym sezonie
     router.get('/leaderboard', json(req => leaderboard.leaderboard(optionalDevice(req))));
 
     // Do testów: ręczne odpalenie newsa, np. POST /api/dev/events
@@ -97,6 +97,7 @@ export function buildApiRouter(container: Container): Router {
             }).catch(e => {
                 throw new HttpError(400, e instanceof Error ? e.message : String(e));
             });
+            if (!event) throw new HttpError(409, 'Wszystkie spółki trawią jeszcze swoje newsy');
             return {id: event.id, message: event.message, effect: event.effect, kind: event.kind, code: event.code, ticker: event.ticker};
         }));
     }

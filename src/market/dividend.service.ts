@@ -12,7 +12,7 @@ import {SeasonInfo, SeasonService} from "../season/season.service";
 import {EventKind, PAYOUT_MESSAGE} from "./event-templates";
 import {round2} from "./random";
 
-// Dywidenda roczna (= na cały cykl) wypłacana jest w ratach rozłożonych równo na cykl.
+// Dywidenda roczna (= na cały sezon) wypłacana jest w ratach rozłożonych równo na sezon.
 @injectable()
 export class DividendService {
     constructor(

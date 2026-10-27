@@ -14,8 +14,8 @@ import {PriceHistoryCache} from "./price-history-cache";
 import {PricePathStore} from "./price-path-store";
 import {round2} from "./random";
 
-// Pilnuje, żeby rynek był w stanie zgodnym z bieżącym cyklem:
-// pierwsze trafienie na nowy cykl resetuje spółki, a po restarcie serwera odtwarza stan w pamięci.
+// Pilnuje, żeby rynek był w stanie zgodnym z bieżącym sezonem:
+// pierwsze trafienie na nowy sezon resetuje spółki, a po restarcie serwera odtwarza stan w pamięci.
 @injectable()
 export class MarketSeasonService {
     private seasonNumber: number | null = null;
@@ -33,20 +33,20 @@ export class MarketSeasonService {
         return this.seasonNumber ?? this.seasons.seasonAt().number;
     }
 
-    // Zwraca true, gdy właśnie przeszliśmy na inny cykl (trzeba odtworzyć stan w pamięci)
+    // Zwraca true, gdy właśnie przeszliśmy na inny sezon (trzeba odtworzyć stan w pamięci)
     async ensureSeason(season: SeasonInfo): Promise<boolean> {
         if (this.seasonNumber === season.number) return false;
         const existing = await this.ds.manager.findOneBy(SeasonEntity, {number: season.number});
         if (!existing) {
             await this.resetMarket();
-            // jeśli serwer wstał w trakcie cyklu, nie wypłacamy wstecz zaległych rat dywidend
+            // jeśli serwer wstał w trakcie sezonu, nie wypłacamy wstecz zaległych rat dywidend
             await this.ds.manager.save(this.ds.manager.create(SeasonEntity, {
                 number: season.number,
                 startIso: new Date(season.start).toISOString(),
                 endIso: new Date(season.end).toISOString(),
                 dividendsPaid: this.seasons.dividendsDue(season),
             }));
-            console.log(`[market] nowy cykl ${season.number} - rynek zresetowany`);
+            console.log(`[market] nowy sezon ${season.number} - rynek zresetowany`);
         }
         this.seasonNumber = season.number;
         return true;

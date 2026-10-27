@@ -11,9 +11,9 @@ export interface CompanySeed {
     description: string;
     type: CompanyType;
     price: number;
-    eps: number;              // zysk na akcję (roczny = na cały cykl)
-    dividendPerShare: number; // dywidenda na akcję (roczna = na cały cykl)
-    profitGrowth: number;     // wzrost zysku w ciągu cyklu
+    eps: number;              // zysk na akcję (roczny = na cały sezon)
+    dividendPerShare: number; // dywidenda na akcję (roczna = na cały sezon)
+    profitGrowth: number;     // wzrost zysku w ciągu sezonu
     sharesMln: number;        // liczba akcji (mln)
 }
 
@@ -95,7 +95,7 @@ export const buildCompanyEntity = (seed: CompanySeed): CompanyEntity =>
         riskToReward: typeProfile(seed.type).eventSensitivity,
     }) as CompanyEntity;
 
-// Ustawia spółce wartości startowe (na początku każdego cyklu)
+// Ustawia spółce wartości startowe (na początku każdego sezonu)
 export const resetCompanyToSeed = (company: CompanyEntity, seed: CompanySeed) => {
     Object.assign(company, {
         name: seed.name,

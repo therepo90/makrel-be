@@ -1,6 +1,6 @@
 import {Column, CreateDateColumn, Entity, PrimaryColumn} from 'typeorm';
 
-// Jeden tygodniowy cykl inwestowania. Wiersz powstaje, gdy silnik pierwszy raz trafi na dany cykl
+// Jeden sezon inwestowania. Wiersz powstaje, gdy silnik pierwszy raz trafi na dany sezon
 // (wtedy rynek jest resetowany do stanu początkowego).
 @Entity('season')
 export class SeasonEntity {
@@ -13,7 +13,7 @@ export class SeasonEntity {
     @Column({type: 'text'})
     endIso: string;
 
-    // Ile rat dywidend już wypłacono w tym cyklu
+    // Ile rat dywidend już wypłacono w tym sezonie
     @Column({type: 'int', default: 0})
     dividendsPaid: number;
 
